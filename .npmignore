@@ -7,3 +7,5 @@ webpack-test/
 .travis.yml
 build.js
 test.js
+.github/
+test/
