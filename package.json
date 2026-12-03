@@ -4,6 +4,7 @@
   "version": "2.0.1",
   "main": "./source-map-support.js",
   "dependencies": {
+    "acorn": "8.19.0",
     "buffer-from": "^1.0.0",
     "source-map-sync": "npm:source-map@0.6.1"
   },

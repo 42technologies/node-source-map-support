@@ -27,14 +27,28 @@ test('maps a generated position synchronously', () => {
   assert.equal(original.column, 0);
 });
 
-test('ignores the source-map marker in the CoffeeScript compiler', () => {
-  const source = path.resolve('node_modules/coffeescript/lib/coffeescript/coffeescript.js');
-  install({
-    handleUncaughtExceptions: false,
-    retrieveFile(file) {
-      return file === source ? '//# sourceMappingURL=data:application/json;base64,abc' : null;
-    }
-  });
+const map = JSON.stringify({ version: 3, sources: [], names: [], mappings: '' });
+const mapURL = 'data:application/json;base64,' + Buffer.from(map).toString('base64');
+const template = 'const marker = `//# sourceMappingURL=data:application/json;base64,${encoded}`;';
 
-  assert.equal(retrieveSourceMap(source), null);
-});
+const directiveCases = [
+  ['ignores a source-map marker in a template', template, null],
+  ['reads a line comment after a template', template + '\n//# sourceMappingURL=' + mapURL, map],
+  ['uses the last real directive when a template follows a block comment',
+    '//# sourceMappingURL=missing.js.map\n/*# sourceMappingURL=' + mapURL + ' */\n' + template, map],
+  ['ignores invalid JavaScript without masking its syntax error', 'const = ;\n//# sourceMappingURL=' + mapURL, null]
+];
+
+for (const [index, [name, contents, expected]] of directiveCases.entries()) {
+  test(name, () => {
+    const source = path.resolve('source-map-directives-' + index + '.js');
+    install({
+      handleUncaughtExceptions: false,
+      retrieveFile(file) {
+        return file === source ? contents : null;
+      }
+    });
+
+    assert.equal(retrieveSourceMap(source)?.map ?? null, expected);
+  });
+}
