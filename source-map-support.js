@@ -1,4 +1,4 @@
-var SourceMapConsumer = require('@42technologies/source-map').SourceMapConsumer;
+var SourceMapConsumer = require('source-map-sync').SourceMapConsumer;
 var path = require('path');
 
 var fs;
