@@ -3,6 +3,12 @@
   "description": "Fixes stack traces for files with source maps",
   "version": "2.0.2",
   "main": "./source-map-support.js",
+  "files": [
+    "register-hook-require.js",
+    "register.js",
+    "source-map-consumer.js",
+    "source-map-support.js"
+  ],
   "dependencies": {
     "buffer-from": "^1.0.0",
     "source-map-sync": "npm:source-map@0.6.1",
@@ -13,7 +19,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/evanw/node-source-map-support"
+    "url": "https://github.com/42technologies/node-source-map-support"
   },
   "bugs": {
     "url": "https://github.com/evanw/node-source-map-support/issues"
