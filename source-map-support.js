@@ -1,4 +1,3 @@
-var acorn = require('acorn');
 var createSourceMapConsumer = require('./source-map-consumer');
 var path = require('path');
 
@@ -169,24 +168,17 @@ function retrieveSourceMapURL(source) {
   fileData = retrieveFile(source);
   if (!fileData || fileData.indexOf('sourceMappingURL=') === -1) return null;
 
-  var sourceMappingURL = null;
-  var directive = /^(?:\/\/[@#]\s*sourceMappingURL=([^\s'"]+)\s*|\/\*[@#]\s*sourceMappingURL=([^\s*'"]+)\s*\*\/)$/;
-  try {
-    acorn.parse(fileData, {
-      ecmaVersion: 'latest',
-      allowAwaitOutsideFunction: true,
-      allowImportExportEverywhere: true,
-      allowReturnOutsideFunction: true,
-      onComment: function (block, text, start, end) {
-        var match = directive.exec(fileData.slice(start, end));
-        if (match) sourceMappingURL = match[1] || match[2];
-      }
-    });
-  } catch (error) {
-    if (error instanceof SyntaxError) return null;
-    throw error;
+  var lines = fileData.split(/\r\n?|[\n\u2028\u2029]/);
+  var directive = /^\/\/[@#]\s*sourceMappingURL=(\S+)\s*$/;
+  for (var index = lines.length - 1; index >= 0; index--) {
+    var line = lines[index].trim();
+    if (!line) continue;
+    if (!line.startsWith('//') || /['"`]|\*\//.test(line)) return null;
+
+    var match = directive.exec(line);
+    if (match) return match[1];
   }
-  return sourceMappingURL;
+  return null;
 };
 
 // Can be overridden by the retrieveSourceMap option to install. Takes a

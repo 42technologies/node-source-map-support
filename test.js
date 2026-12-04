@@ -58,12 +58,18 @@ const map = JSON.stringify({ version: 3, sources: [], names: [], mappings: '' })
 const mapURL = 'data:application/json;base64,' + Buffer.from(map).toString('base64');
 const template = 'const marker = `//# sourceMappingURL=data:application/json;base64,${encoded}`;';
 
+const directive = '//# sourceMappingURL=' + mapURL;
 const directiveCases = [
-  ['ignores a source-map marker in a template', template, null],
-  ['reads a line comment after a template', template + '\n//# sourceMappingURL=' + mapURL, map],
-  ['uses the last real directive when a template follows a block comment',
-    '//# sourceMappingURL=missing.js.map\n/*# sourceMappingURL=' + mapURL + ' */\n' + template, map],
-  ['ignores invalid JavaScript without masking its syntax error', 'const = ;\n//# sourceMappingURL=' + mapURL, null]
+  ['reads a trailing directive before a sourceURL comment',
+    template + '\n' + directive + '\n//# sourceURL=generated.js\n', map],
+  ['stops scanning at code that contains a directive template',
+    directive + '\n' + template, null],
+  ['ignores a directive inside a multiline template',
+    'const marker = `\n' + directive + '\n//`;', null],
+  ['ignores a directive inside a block comment',
+    '/*\n' + directive + '\n// */', null],
+  ['skips a trailing block directive',
+    'const value = 1;\n/*# sourceMappingURL=' + mapURL + ' */', null]
 ];
 
 for (const [index, [name, contents, expected]] of directiveCases.entries()) {
