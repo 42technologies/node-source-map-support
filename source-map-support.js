@@ -1,4 +1,5 @@
-var SourceMapConsumer = require('@42technologies/source-map').SourceMapConsumer;
+var acorn = require('acorn');
+var createSourceMapConsumer = require('./source-map-consumer');
 var path = require('path');
 
 var fs;
@@ -165,17 +166,27 @@ function retrieveSourceMapURL(source) {
      }
   }
 
-  // Get the URL of the source map
   fileData = retrieveFile(source);
-  // Skip sourceMappingURL in coffeescript.js, meant for emitting source maps.
-  if (source.endsWith('node_modules/coffeescript/lib/coffeescript/coffeescript.js')) return null
-  var re = /(?:\/\/[@#][\s]*sourceMappingURL=([^\s'"]+)[\s]*$)|(?:\/\*[@#][\s]*sourceMappingURL=([^\s*'"]+)[\s]*(?:\*\/)[\s]*$)/mg;
-  // Keep executing the search to find the *last* sourceMappingURL to avoid
-  // picking up sourceMappingURLs from comments, strings, etc.
-  var lastMatch, match;
-  while (match = re.exec(fileData)) lastMatch = match;
-  if (!lastMatch) return null;
-  return lastMatch[1];
+  if (!fileData || fileData.indexOf('sourceMappingURL=') === -1) return null;
+
+  var sourceMappingURL = null;
+  var directive = /^(?:\/\/[@#]\s*sourceMappingURL=([^\s'"]+)\s*|\/\*[@#]\s*sourceMappingURL=([^\s*'"]+)\s*\*\/)$/;
+  try {
+    acorn.parse(fileData, {
+      ecmaVersion: 'latest',
+      allowAwaitOutsideFunction: true,
+      allowImportExportEverywhere: true,
+      allowReturnOutsideFunction: true,
+      onComment: function (block, text, start, end) {
+        var match = directive.exec(fileData.slice(start, end));
+        if (match) sourceMappingURL = match[1] || match[2];
+      }
+    });
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+  return sourceMappingURL;
 };
 
 // Can be overridden by the retrieveSourceMap option to install. Takes a
@@ -219,7 +230,7 @@ function mapSourcePosition(position) {
     if (urlAndMap) {
       sourceMap = sourceMapCache[position.source] = {
         url: urlAndMap.url,
-        map: new SourceMapConsumer(urlAndMap.map)
+        map: createSourceMapConsumer(urlAndMap.map)
       };
 
       // Load all sources stored inline with the source map into the file cache
