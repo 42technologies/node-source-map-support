@@ -6,7 +6,8 @@
   "dependencies": {
     "acorn": "8.19.0",
     "buffer-from": "^1.0.0",
-    "source-map-sync": "npm:source-map@0.6.1"
+    "source-map-sync": "npm:source-map@0.6.1",
+    "source-map-wasm": "npm:source-map@0.8.0"
   },
   "publishConfig": {
     "access": "public"

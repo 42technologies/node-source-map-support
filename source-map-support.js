@@ -1,5 +1,5 @@
 var acorn = require('acorn');
-var SourceMapConsumer = require('source-map-sync').SourceMapConsumer;
+var createSourceMapConsumer = require('./source-map-consumer');
 var path = require('path');
 
 var fs;
@@ -230,7 +230,7 @@ function mapSourcePosition(position) {
     if (urlAndMap) {
       sourceMap = sourceMapCache[position.source] = {
         url: urlAndMap.url,
-        map: new SourceMapConsumer(urlAndMap.map)
+        map: createSourceMapConsumer(urlAndMap.map)
       };
 
       // Load all sources stored inline with the source map into the file cache
